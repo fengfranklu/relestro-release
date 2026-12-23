@@ -80,7 +80,19 @@ function Confirm-Desktop {
             $app.Refresh()
             if ($app.HasExited -or !$app.Responding -or !$app.MainWindowHandle) { throw 'Window stopped responding' }
             Write-Host "PASS: $($app.MainWindowTitle), installed location, responsive window"
-            if (!$app.CloseMainWindow() -or !$app.WaitForExit(20000) -or $app.ExitCode -ne 0) { throw 'Application did not close cleanly' }
+            # Get-Process gave us a window owned by the installer or Explorer.
+            # Retain a process handle before requesting exit so its code remains available.
+            $watch = [Diagnostics.Process]::GetProcessById($app.Id)
+            $held = $watch.SafeHandle
+            if (!$watch.CloseMainWindow()) { throw 'Close request was rejected' }
+            if (!$watch.WaitForExit(20000)) { throw 'Timed out waiting for app to quit' }
+            Write-Host "Window closed with exit code $($watch.ExitCode)"
+            if ($watch.ExitCode -ne 0) {
+                Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Message -match 'Relestro.Desktop' } | Select-Object -First 3 -ExpandProperty Message
+                throw 'Application did not close cleanly'
+            }
+            $watch.Dispose()
             return
         }
         Start-Sleep -Milliseconds 250
