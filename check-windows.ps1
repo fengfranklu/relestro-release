@@ -66,6 +66,14 @@ function Confirm-SetupPrompt($Process, $Text, $Button) {
         if ($Process.HasExited) { throw "Setup exited before '$Text' with code $($Process.ExitCode)" }
         $result = [RelestroDialog]::Answer($Process.Id, $Text, $Button)
         if ($result -eq 'clicked') { Write-Host "PASS: $Text"; return }
+        if ($result -match 'Access to the path|Installation check failed|Unhandled exception') {
+            Write-Host "Setup error: $result"
+            Write-Host "Installed executable present: $(Test-Path $exe)"
+            Write-Host "Start menu link present: $(Test-Path $shortcut)"
+            $left = @(Get-ChildItem (Split-Path $dest) -Filter '.Relestro-*' -Force -ErrorAction SilentlyContinue)
+            Write-Host "Remaining staging directories: $($left.Count)"
+            throw 'Setup reported an installation error'
+        }
         if ($result) { $last=$result }
         Start-Sleep -Milliseconds 250
     }

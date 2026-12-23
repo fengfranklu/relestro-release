@@ -19,6 +19,10 @@ jobs:
         run: bash check-mac.sh
   windows:
     if: github.actor == 'fengfranklu' && !contains(github.event.head_commit.message, '[mac-only]')
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3]
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
