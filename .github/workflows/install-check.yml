@@ -1,0 +1,32 @@
+name: Verify published Relestro 0.4.0 installers
+on:
+  push:
+    branches: ['qa/relestro-v0.4.0']
+permissions:
+  contents: read
+jobs:
+  mac:
+    if: github.actor == 'fengfranklu' && !contains(github.event.head_commit.message, '[windows-only]')
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install, launch twice and remove the Apple silicon package
+        env:
+          RUNNER_ENVIRONMENT_CHECK: ${{ runner.environment }}
+        run: bash check-mac.sh
+  windows:
+    if: github.actor == 'fengfranklu' && !contains(github.event.head_commit.message, '[mac-only]')
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install, launch twice and remove the Windows x64 setup
+        env:
+          RUNNER_ENVIRONMENT_CHECK: ${{ runner.environment }}
+        shell: pwsh
+        run: ./check-windows.ps1
